@@ -421,19 +421,53 @@ fn PriceCell(price: Option<f64>, prev: Option<f64>) -> impl IntoView {
 }
 
 /// (nhãn, đang chạm ngưỡng?) cho mỗi ngưỡng đã đặt.
-fn threshold_badges(a: &Alerts, q: Option<&Quote>) -> Vec<(String, bool)> {
+/// Có bước lặp thì thêm "(mỗi +50)" / "(mỗi −20)".
+fn threshold_badges(a: &Alerts, r: &Alerts, q: Option<&Quote>) -> Vec<(String, bool)> {
     let rules = [
-        ("Mua", "≥", a.buy_above, q.and_then(|q| q.buy), true),
-        ("Mua", "≤", a.buy_below, q.and_then(|q| q.buy), false),
-        ("Bán", "≥", a.sell_above, q.and_then(|q| q.sell), true),
-        ("Bán", "≤", a.sell_below, q.and_then(|q| q.sell), false),
+        (
+            "Mua",
+            "≥",
+            a.buy_above,
+            r.buy_above,
+            q.and_then(|q| q.buy),
+            true,
+        ),
+        (
+            "Mua",
+            "≤",
+            a.buy_below,
+            r.buy_below,
+            q.and_then(|q| q.buy),
+            false,
+        ),
+        (
+            "Bán",
+            "≥",
+            a.sell_above,
+            r.sell_above,
+            q.and_then(|q| q.sell),
+            true,
+        ),
+        (
+            "Bán",
+            "≤",
+            a.sell_below,
+            r.sell_below,
+            q.and_then(|q| q.sell),
+            false,
+        ),
     ];
     rules
         .into_iter()
-        .filter_map(|(side, op, t, price, above)| {
+        .filter_map(|(side, op, t, step, price, above)| {
             let t = t?;
             let hit = price.is_some_and(|p| if above { p >= t } else { p <= t });
-            Some((format!("{side} {op} {}", format::price(t)), hit))
+            let mut text = format!("{side} {op} {}", format::price(t));
+            if let Some(s) = step.filter(|s| *s > 0.0) {
+                let sign = if above { "+" } else { "−" };
+                text.push_str(&format!(" (mỗi {sign}{})", format::price(s)));
+            }
+            Some((text, hit))
         })
         .collect()
 }
@@ -464,15 +498,8 @@ fn WatchRow(item: WatchItem) -> impl IntoView {
     };
     let p = Memo::new(move |_| prices(quote.get().as_ref(), &history.get()));
     let badges = {
-        let alerts = item.alerts.clone();
-        let step = item.step;
-        move || {
-            let mut b = threshold_badges(&alerts, quote.get().as_ref());
-            if let Some(s) = step.filter(|s| *s > 0.0) {
-                b.push((format!("Biên độ ±{}", format::price(s)), false));
-            }
-            b
-        }
+        let (alerts, repeat) = (item.alerts.clone(), item.repeat_step.clone());
+        move || threshold_badges(&alerts, &repeat, quote.get().as_ref())
     };
     let updated = move || quote.get().and_then(|q| q.updated_at);
 
@@ -854,8 +881,8 @@ fn AddForm() -> impl IntoView {
                         label: None,
                         alerts: Alerts::default(),
                         rearm_margin: 0.0,
+                        repeat_step: Alerts::default(),
                         actions: false,
-                        step: None,
                     });
                 }
             },

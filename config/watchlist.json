@@ -10,9 +10,14 @@
         "sell_above": null,
         "sell_below": 1500.0
       },
+      "repeat_step": {
+        "buy_above": 50.0,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": 20.0
+      },
       "rearm_margin": 10.0,
-      "actions": true,
-      "step": 50.0
+      "actions": true
     },
     {
       "source": "doji",
@@ -24,9 +29,14 @@
         "sell_above": null,
         "sell_below": null
       },
+      "repeat_step": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
       "rearm_margin": 50.0,
-      "actions": false,
-      "step": null
+      "actions": false
     },
     {
       "source": "giabac",
@@ -38,9 +48,14 @@
         "sell_above": null,
         "sell_below": null
       },
+      "repeat_step": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
       "rearm_margin": 10.0,
-      "actions": false,
-      "step": null
+      "actions": false
     },
     {
       "source": "giabac",
@@ -52,9 +67,14 @@
         "sell_above": null,
         "sell_below": null
       },
+      "repeat_step": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
       "rearm_margin": 10.0,
-      "actions": false,
-      "step": null
+      "actions": false
     },
     {
       "source": "giabac",
@@ -66,9 +86,14 @@
         "sell_above": null,
         "sell_below": null
       },
+      "repeat_step": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
       "rearm_margin": 0.5,
-      "actions": false,
-      "step": null
+      "actions": false
     }
   ]
 }

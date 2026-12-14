@@ -13,7 +13,7 @@ use pricewatch_core::data::{HistoryPoint, Latest, SourceStatus};
 use pricewatch_core::model::{Quote, history_file};
 use pricewatch_core::{HISTORY_DIR, LATEST_PATH, STATE_PATH, WATCHLIST_PATH, format};
 
-use alerts::{Dir, Firing, Side, State, StepMove};
+use alerts::{Dir, Firing, Side, State};
 use notify::Notifier;
 
 /// Báo "nguồn lỗi" sau chừng này lần lấy giá thất bại liên tiếp (10 phút/lần → 30 phút).
@@ -214,15 +214,6 @@ fn check(root: &Path, dry_run: bool, actions_only: bool) -> Result<()> {
                 state.mark_sent(&firing, &now);
             }
         }
-        if let Some(m) = state.evaluate_step(item, quote) {
-            let source_name = source_names
-                .get(item.source.as_str())
-                .copied()
-                .unwrap_or(&item.source);
-            if send(&step_text(item, quote, source_name, &m)) {
-                state.mark_step_sent(&m, &now);
-            }
-        }
     }
     state.prune(&watch.items);
 
@@ -286,46 +277,20 @@ fn alert_text(item: &WatchItem, q: &Quote, source_name: &str, f: &Firing) -> Str
         .unwrap_or(&q.name);
     let vn = FixedOffset::east_opt(7 * 3600).expect("UTC+7 hợp lệ");
     let at = Utc::now().with_timezone(&vn).format("%H:%M %d/%m/%Y");
+    let repeat = match f.prev {
+        Some(prev) => format!(
+            "\n{} thêm {} so với lần báo trước ({})",
+            if f.price >= prev { "Tăng" } else { "Giảm" },
+            format::price((f.price - prev).abs()),
+            format::price(prev),
+        ),
+        None => String::new(),
+    };
     format!(
-        "{arrow} {name} ({source_name})\nGiá {side}: {} {} {op} ngưỡng {}\nLúc {at} (giờ VN)",
+        "{arrow} {name} ({source_name})\nGiá {side}: {} {} {op} ngưỡng {}{repeat}\nLúc {at} (giờ VN)",
         format::price(f.price),
         q.unit,
         format::price(f.rule.threshold),
-    )
-}
-
-fn step_text(item: &WatchItem, q: &Quote, source_name: &str, m: &StepMove) -> String {
-    let name = item
-        .label
-        .as_deref()
-        .filter(|l| !l.trim().is_empty())
-        .unwrap_or(&q.name);
-    let line = |label: &str, from: Option<f64>, to: Option<f64>| match (from, to) {
-        (Some(f), Some(t)) => {
-            let d = t - f;
-            let sign = if d >= 0.0 { "+" } else { "−" };
-            format!(
-                "\n{label}: {} → {} ({sign}{})",
-                format::price(f),
-                format::price(t),
-                format::price(d.abs())
-            )
-        }
-        (_, Some(t)) => format!("\n{label}: {}", format::price(t)),
-        _ => String::new(),
-    };
-    let delta = |f: Option<f64>, t: Option<f64>| f.zip(t).map(|(f, t)| t - f).unwrap_or(0.0);
-    let (db, ds) = (delta(m.from_buy, m.buy), delta(m.from_sell, m.sell));
-    let main = if db.abs() >= ds.abs() { db } else { ds };
-    let arrow = if main >= 0.0 { "📈" } else { "📉" };
-    let vn = FixedOffset::east_opt(7 * 3600).expect("UTC+7 hợp lệ");
-    let at = Utc::now().with_timezone(&vn).format("%H:%M %d/%m/%Y");
-    format!(
-        "{arrow} {name} ({source_name})\nGiá đổi ≥ {} {} so với lần báo trước{}{}\nLúc {at} (giờ VN)",
-        format::price(m.step),
-        q.unit,
-        line("Mua vào", m.from_buy, m.buy),
-        line("Bán ra", m.from_sell, m.sell),
     )
 }
 

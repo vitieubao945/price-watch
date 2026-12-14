@@ -19,14 +19,14 @@ pub struct WatchItem {
     pub label: Option<String>,
     #[serde(default)]
     pub alerts: Alerts,
+    /// Bước lặp cho từng ngưỡng: đã chạm ngưỡng mà giá đi tiếp thêm ≥ bước (cùng chiều)
+    /// so với lần báo trước thì báo tiếp. `null` = chỉ báo một lần.
+    #[serde(default)]
+    pub repeat_step: Alerts,
     /// Sau khi đã báo, giá phải quay lại cách ngưỡng ít nhất chừng này
     /// thì mới báo lại lần sau (chống báo liên tục khi giá dao động quanh ngưỡng).
     #[serde(default)]
     pub rearm_margin: f64,
-    /// Biên độ: báo mỗi khi giá mua vào hoặc bán ra đổi ≥ chừng này so với lần báo trước
-    /// (lần đầu chỉ ghi mốc). `null` = tắt.
-    #[serde(default)]
-    pub step: Option<f64>,
     /// Theo dõi trên GitHub Actions (`check --actions-only`): lưu lịch sử, gửi cảnh báo.
     /// `false` = chỉ xem trên dashboard ở máy.
     #[serde(default)]
