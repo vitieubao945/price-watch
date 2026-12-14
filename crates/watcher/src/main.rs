@@ -27,6 +27,10 @@ Cách dùng:
       Lấy giá mọi nguồn, ghi data/latest.json, lịch sử các mã trong
       config/watchlist.json, gửi cảnh báo khi chạm ngưỡng.
       --dry-run: không ghi file, không gửi WhatsApp (chỉ in ra).
+  pricewatch snapshot [--root DIR]
+      Chỉ lấy giá mới nhất vào data/latest.json cho dashboard trên máy.
+      Không ghi lịch sử/trạng thái (GitHub Actions lo phần đó), không gửi tin,
+      nên `git pull` không bị conflict.
   pricewatch list [SOURCE]
       In bảng giá hiện tại của một nguồn (vd. doji) để tìm mã cần theo dõi.
   pricewatch notify-test [TIN NHẮN]
@@ -62,6 +66,7 @@ fn run() -> Result<()> {
     }
     match args.first().map(String::as_str) {
         Some("check") => check(&root, dry_run),
+        Some("snapshot") => snapshot(&root),
         Some("list") => list(args.get(1).map(String::as_str)),
         Some("notify-test") => {
             let text = match args[1..].join(" ") {
@@ -252,6 +257,39 @@ fn alert_text(item: &WatchItem, q: &Quote, source_name: &str, f: &Firing) -> Str
         q.unit,
         format::price(f.rule.threshold),
     )
+}
+
+/// Chỉ ghi data/latest.json (không commit) cho dashboard chạy trên máy.
+fn snapshot(root: &Path) -> Result<()> {
+    let http = sources::http_agent();
+    let mut latest = Latest {
+        checked_at: Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true),
+        ..Default::default()
+    };
+    for src in sources::all() {
+        let mut status = SourceStatus {
+            id: src.id().into(),
+            name: src.name().into(),
+            url: src.url(),
+            ok: true,
+            error: None,
+        };
+        match src.fetch(&http) {
+            Ok(quotes) => {
+                println!("  {}: {} mã", src.name(), quotes.len());
+                latest.quotes.extend(quotes);
+            }
+            Err(e) => {
+                eprintln!("  ! {}: {e:#}", src.name());
+                status.ok = false;
+                status.error = Some(format!("{e:#}"));
+            }
+        }
+        latest.sources.push(status);
+    }
+    store::write_json(&root.join(LATEST_PATH), &latest)?;
+    println!("Đã ghi {LATEST_PATH}");
+    Ok(())
 }
 
 fn list(source: Option<&str>) -> Result<()> {

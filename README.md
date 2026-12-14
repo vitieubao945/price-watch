@@ -2,17 +2,18 @@
 
 Theo dõi giá vàng/bạc từ nhiều trang (hiện có: DOJI, giabac.vn/Phú Quý), hiển thị trên dashboard, gửi WhatsApp khi giá chạm ngưỡng.
 Toàn bộ viết bằng Rust: watcher là CLI, dashboard dùng Leptos + [Rust/UI](https://www.rust-ui.com).
-Chạy miễn phí trên GitHub Actions và GitHub Pages (repo public).
+Chạy miễn phí trên GitHub Actions (repo public). Dashboard hiện xem trên máy;
+đưa lên GitHub Pages là tuỳ chọn (mặc định tắt, xem "Bật GitHub Pages").
 
 ```
-GitHub Actions (mỗi 10 phút)                         GitHub Pages
-┌───────────────────────────────┐                ┌──────────────────────────┐
-│ pricewatch check              │  data/*.json   │ Dashboard (Leptos, WASM) │
-│  ├ lấy giá các nguồn (DOJI…)  │ ─────────────► │  xem giá, lịch sử        │
-│  ├ ghi lịch sử, trạng thái    │                │  sửa ngưỡng ─┐           │
-│  └ chạm ngưỡng → WhatsApp     │                └──────────────┼───────────┘
-└──────────────▲────────────────┘                               │ GitHub API
-               └─ push config/watchlist.json ◄──────────────────┘ (commit)
+GitHub Actions (mỗi 10 phút)                    Máy của bạn
+┌───────────────────────────────┐  git pull  ┌──────────────────────────────┐
+│ pricewatch check              │ ─────────► │ pricewatch snapshot          │
+│  ├ lấy giá các nguồn          │  data/     │ trunk serve → Dashboard      │
+│  ├ commit lịch sử, trạng thái │            │  xem giá, lịch sử            │
+│  └ chạm ngưỡng → WhatsApp     │            │  sửa ngưỡng ─┐               │
+└──────────────▲────────────────┘            └──────────────┼───────────────┘
+               └─ push config/watchlist.json ◄──────────────┘ (GitHub API)
 ```
 
 ## Cấu trúc
@@ -25,7 +26,7 @@ GitHub Actions (mỗi 10 phút)                         GitHub Pages
 | `config/watchlist.json` | Mã đang theo dõi và ngưỡng cảnh báo (dashboard sửa file này) |
 | `data/history/*.json` | Lịch sử giá của các mã đang theo dõi (chỉ ghi khi giá đổi) |
 | `data/state.json` | Trạng thái cảnh báo (đã báo chưa) và tình trạng nguồn |
-| `data/latest.json` | Giá mới nhất mọi mã; sinh mỗi lần chạy, không commit, chỉ đưa lên Pages |
+| `data/latest.json` | Giá mới nhất mọi mã; sinh mỗi lần chạy (`check`/`snapshot`), không commit |
 
 ## Cảnh báo hoạt động thế nào
 
@@ -45,7 +46,8 @@ Mọi key, token và URL nằm trong `.env` ở gốc repo (đã gitignore). B�
 |---|---|---|
 | `DOJI_PAGE_URL`, `DOJI_API_URL`, `GIABAC_PAGE_URL`, `GIABAC_TABLE_URL`, `GIABAC_WORLD_URL`, `CALLMEBOT_API_URL` | watcher | Variables |
 | `DOJI_AES_KEY`, `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | watcher | Secrets |
-| `DASHBOARD_URL` | watcher (link trong tin) | tự lấy từ GitHub Pages |
+| `DASHBOARD_URL` | watcher (link trong tin, tuỳ chọn) | Variables |
+| `ENABLE_PAGES` | workflow: `true` để deploy dashboard lên Pages | Variables |
 | `PRICEWATCH_GITHUB_REPO` | dashboard (lúc build) | tự lấy tên repo |
 | `PRICEWATCH_GITHUB_TOKEN` | dashboard (lúc build) | **không đặt** (xem dưới) |
 
@@ -61,14 +63,33 @@ khỏi thanh địa chỉ (mở `#token=` để xoá).
    vào danh bạ, nhắn WhatsApp câu `I allow callmebot to send me messages`, bot trả lời kèm `apikey`.
 2. **Variables và Secrets của repo** (Settings → Secrets and variables → Actions), theo bảng ở trên.
    `CALLMEBOT_PHONE` dạng `+84901234567`.
-3. **GitHub Pages:** Settings → Pages → Source = **GitHub Actions**.
-4. **Token để sửa ngưỡng:** GitHub → Settings → Developer settings → Fine-grained tokens →
+3. **Token để sửa ngưỡng:** GitHub → Settings → Developer settings → Fine-grained tokens →
    Generate. Repository access: **chỉ repo này**; Permissions: **Contents: Read and write**.
    Ghi vào `PRICEWATCH_GITHUB_TOKEN` trong `.env` (bản chạy trên máy) hoặc dùng link `#token=`.
-5. Chạy thử: Actions → watch → Run workflow. Thử WhatsApp trên máy (đọc `.env`):
+4. Chạy thử: Actions → watch → Run workflow. Thử WhatsApp trên máy (đọc `.env`):
    `cargo run -p pricewatch -- notify-test`
 
-## Phát triển trên máy
+## Xem dashboard trên máy
+
+```sh
+git pull                                     # lịch sử giá mới nhất do GitHub Actions commit
+cargo run -p pricewatch -- snapshot          # giá hiện tại → data/latest.json (không commit)
+cd crates/dashboard && trunk serve --open    # http://127.0.0.1:8080
+```
+
+Trên máy **dùng `snapshot`, không dùng `check`**: `check` ghi lịch sử/trạng thái (việc của
+GitHub Actions), làm `git pull` bị conflict. Chạy lại `snapshot` bất cứ lúc nào để cập nhật giá;
+`trunk serve` tự build lại khi `data/` đổi.
+
+## Bật GitHub Pages (tuỳ chọn)
+
+1. Settings → Pages → Source = **GitHub Actions**.
+2. Settings → Secrets and variables → Actions → Variables: `ENABLE_PAGES` = `true`
+   (thêm `DASHBOARD_URL` = địa chỉ Pages nếu muốn gắn link vào tin WhatsApp).
+3. Lần chạy sau, job `pages` build dashboard và deploy. Bản trên Pages là public, chế độ chỉ xem
+   (xem phần token ở trên).
+
+## Phát triển
 
 Cần: rustup (toolchain nightly ghim trong `rust-toolchain.toml`, tự cài), Node/npm, Trunk.
 
@@ -76,8 +97,7 @@ Cần: rustup (toolchain nightly ghim trong `rust-toolchain.toml`, tự cài), N
 # Watcher
 cargo test                                   # test core + watcher
 cargo run -p pricewatch -- list doji         # xem mọi mã của DOJI
-cargo run -p pricewatch -- check --dry-run   # chạy thử, không ghi file, không gửi tin
-cargo run -p pricewatch -- check             # chạy thật (ghi data/)
+cargo run -p pricewatch -- check --dry-run   # chạy thử đầy đủ, không ghi file, không gửi tin
 
 # Dashboard
 cd crates/dashboard
@@ -112,6 +132,6 @@ Giá DOJI tính bằng **nghìn VNĐ** (bạc mã 14: giá cho 1 lượng); giá
 
 | Thành phần | Chi phí |
 |---|---|
-| GitHub Actions, GitHub Pages (repo public) | 0đ |
+| GitHub Actions, GitHub Pages nếu bật (repo public) | 0đ |
 | CallMeBot WhatsApp | 0đ (chỉ dùng cá nhân, gửi tới chính số của bạn) |
 | (Tuỳ chọn) Meta WhatsApp Cloud API | khoảng 0,011 USD/tin ở Việt Nam, cần Meta Business và mẫu tin được duyệt |
