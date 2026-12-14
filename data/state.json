@@ -17,5 +17,13 @@
       "alerted": false,
       "last_error": null
     }
+  },
+  "steps": {
+    "doji:14": {
+      "step": 50.0,
+      "buy": 1586.0,
+      "sell": 1656.0,
+      "last_notified": null
+    }
   }
 }
