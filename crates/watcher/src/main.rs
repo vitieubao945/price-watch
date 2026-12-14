@@ -23,10 +23,12 @@ const HELP: &str = "\
 pricewatch: theo dõi giá, cảnh báo Telegram khi chạm ngưỡng
 
 Cách dùng:
-  pricewatch check [--dry-run] [--root DIR]
+  pricewatch check [--dry-run] [--actions-only] [--root DIR]
       Lấy giá mọi nguồn, ghi data/latest.json, lịch sử các mã trong
       config/watchlist.json, gửi cảnh báo khi chạm ngưỡng.
       --dry-run: không ghi file, không gửi Telegram (chỉ in ra).
+      --actions-only: chỉ các mã có `actions: true` (và chỉ gọi nguồn của chúng);
+      dùng trên GitHub Actions.
   pricewatch snapshot [--root DIR]
       Chỉ lấy giá mới nhất vào data/latest.json cho dashboard trên máy.
       Không ghi lịch sử/trạng thái (GitHub Actions lo phần đó), không gửi tin,
@@ -53,12 +55,14 @@ fn main() {
 fn run() -> Result<()> {
     let mut root = PathBuf::from(".");
     let mut dry_run = false;
+    let mut actions_only = false;
     let mut args = Vec::new();
     let mut it = std::env::args().skip(1);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--root" => root = it.next().context("--root cần một đường dẫn")?.into(),
             "--dry-run" => dry_run = true,
+            "--actions-only" => actions_only = true,
             "-h" | "--help" => {
                 println!("{HELP}");
                 return Ok(());
@@ -67,7 +71,7 @@ fn run() -> Result<()> {
         }
     }
     match args.first().map(String::as_str) {
-        Some("check") => check(&root, dry_run),
+        Some("check") => check(&root, dry_run, actions_only),
         Some("snapshot") => snapshot(&root),
         Some("telegram-chat-id") => notify::print_chat_ids(&sources::http_agent()),
         Some("list") => list(args.get(1).map(String::as_str)),
@@ -92,14 +96,17 @@ fn run() -> Result<()> {
     }
 }
 
-fn check(root: &Path, dry_run: bool) -> Result<()> {
+fn check(root: &Path, dry_run: bool, actions_only: bool) -> Result<()> {
     let http = sources::http_agent();
     let notifier = if dry_run {
         Notifier::Console
     } else {
         Notifier::from_env()
     };
-    let watch: Watchlist = store::read_json(&root.join(WATCHLIST_PATH))?;
+    let mut watch: Watchlist = store::read_json(&root.join(WATCHLIST_PATH))?;
+    if actions_only {
+        watch.items.retain(|i| i.actions);
+    }
     let mut state: State = store::read_json(&root.join(STATE_PATH))?;
     let now = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
     let dashboard_url = std::env::var("DASHBOARD_URL")
@@ -122,6 +129,17 @@ fn check(root: &Path, dry_run: bool) -> Result<()> {
     };
 
     println!("Kiểm tra lúc {now}; thông báo qua {}", notifier.describe());
+    if actions_only {
+        let keys: Vec<String> = watch.items.iter().map(|i| i.key()).collect();
+        println!(
+            "  --actions-only: {}",
+            if keys.is_empty() {
+                "không có mã nào".into()
+            } else {
+                keys.join(", ")
+            }
+        );
+    }
     let mut latest = Latest {
         checked_at: now.clone(),
         ..Default::default()
@@ -130,6 +148,11 @@ fn check(root: &Path, dry_run: bool) -> Result<()> {
 
     for src in sources::all() {
         source_names.insert(src.id(), src.name());
+        if actions_only && !watch.items.iter().any(|i| i.source == src.id()) {
+            // Không mã nào của nguồn này chạy trên Actions: không gọi, quên trạng thái lỗi cũ.
+            state.sources.remove(src.id());
+            continue;
+        }
         let st = state.sources.entry(src.id().to_string()).or_default();
         let mut status = SourceStatus {
             id: src.id().into(),

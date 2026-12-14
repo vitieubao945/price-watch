@@ -169,6 +169,7 @@ mod tests {
             label: None,
             alerts,
             rearm_margin: margin,
+            actions: true,
         }
     }
 

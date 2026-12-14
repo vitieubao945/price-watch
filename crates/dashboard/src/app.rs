@@ -847,6 +847,7 @@ fn AddForm() -> impl IntoView {
                         label: None,
                         alerts: Alerts::default(),
                         rearm_margin: 0.0,
+                        actions: false,
                     });
                 }
             },

@@ -58,7 +58,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
-        run: ./bin/pricewatch check || echo "failed=1" >> "$GITHUB_OUTPUT"
+        # Chỉ các mã có "actions": true trong config/watchlist.json.
+        run: ./bin/pricewatch check --actions-only || echo "failed=1" >> "$GITHUB_OUTPUT"
 
       - name: Lưu lịch sử và trạng thái vào repo
         run: |

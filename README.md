@@ -30,6 +30,9 @@ GitHub Actions (mỗi 10 phút)                    Máy của bạn
 
 ## Cảnh báo hoạt động thế nào
 
+- Chỉ các mã có `"actions": true` trong `config/watchlist.json` được GitHub Actions theo dõi
+  (lưu lịch sử, gửi cảnh báo); mã khác chỉ hiện trên dashboard ở máy. Hiện chỉ có DOJI 14.
+  giabac.vn chặn máy chủ GitHub (trả 404) nên mã giabac để `false`.
 - Mỗi mã có 4 ngưỡng tuỳ chọn: mua vào ≥, mua vào ≤, bán ra ≥, bán ra ≤ (để trống = tắt).
 - Chạm ngưỡng thì báo **một lần**. Muốn báo lại, giá phải quay về cách ngưỡng ít nhất
   `rearm_margin` ("khoảng báo lại"), rồi chạm lần nữa.

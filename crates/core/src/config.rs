@@ -23,6 +23,10 @@ pub struct WatchItem {
     /// thì mới báo lại lần sau (chống báo liên tục khi giá dao động quanh ngưỡng).
     #[serde(default)]
     pub rearm_margin: f64,
+    /// Theo dõi trên GitHub Actions (`check --actions-only`): lưu lịch sử, gửi cảnh báo.
+    /// `false` = chỉ xem trên dashboard ở máy.
+    #[serde(default)]
+    pub actions: bool,
 }
 
 impl WatchItem {
