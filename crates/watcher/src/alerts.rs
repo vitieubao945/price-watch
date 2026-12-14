@@ -1,6 +1,9 @@
 //! Đánh giá ngưỡng. Mỗi quy tắc (vd. "doji:14:sell_below") chỉ báo MỘT lần khi
 //! giá chạm ngưỡng, rồi chờ giá quay lại (cách ngưỡng ≥ rearm_margin) mới sẵn
 //! sàng báo lần sau. Đổi giá trị ngưỡng trên dashboard thì quy tắc được reset.
+//!
+//! Biên độ (`step`): báo mỗi khi giá mua hoặc bán đổi ≥ step so với mốc của lần báo
+//! trước; lần đầu (hoặc khi đổi step) chỉ ghi mốc, không báo.
 
 use std::collections::BTreeMap;
 
@@ -72,6 +75,29 @@ pub struct State {
     pub rules: BTreeMap<String, RuleState>,
     #[serde(default)]
     pub sources: BTreeMap<String, SourceState>,
+    /// Mốc giá của biên độ, theo mã (vd. "doji:14").
+    #[serde(default)]
+    pub steps: BTreeMap<String, StepState>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct StepState {
+    pub step: f64,
+    pub buy: Option<f64>,
+    pub sell: Option<f64>,
+    #[serde(default)]
+    pub last_notified: Option<String>,
+}
+
+/// Giá đã đi quá biên độ. Gọi `State::mark_step_sent` khi gửi thành công.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StepMove {
+    pub key: String,
+    pub step: f64,
+    pub from_buy: Option<f64>,
+    pub from_sell: Option<f64>,
+    pub buy: Option<f64>,
+    pub sell: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -137,6 +163,51 @@ impl State {
         out
     }
 
+    /// Biên độ: `Some` khi giá mua hoặc bán đã đổi ≥ step so với mốc.
+    pub fn evaluate_step(&mut self, item: &WatchItem, quote: &Quote) -> Option<StepMove> {
+        let step = item.step.filter(|s| s.is_finite() && *s > 0.0)?;
+        let key = item.key();
+        let st = self.steps.entry(key.clone()).or_insert(StepState {
+            step,
+            buy: None,
+            sell: None,
+            last_notified: None,
+        });
+        if st.step != step {
+            // Đổi biên độ: ghi lại mốc từ giá hiện tại.
+            st.step = step;
+            st.buy = None;
+            st.sell = None;
+        }
+        let moved = |base: Option<f64>, now: Option<f64>| matches!((base, now), (Some(b), Some(n)) if (n - b).abs() >= step - 1e-9);
+        if moved(st.buy, quote.buy) || moved(st.sell, quote.sell) {
+            return Some(StepMove {
+                key,
+                step,
+                from_buy: st.buy,
+                from_sell: st.sell,
+                buy: quote.buy,
+                sell: quote.sell,
+            });
+        }
+        // Chưa có mốc (lần đầu, hoặc nguồn mới có giá): lấy giá hiện tại làm mốc.
+        if st.buy.is_none() {
+            st.buy = quote.buy;
+        }
+        if st.sell.is_none() {
+            st.sell = quote.sell;
+        }
+        None
+    }
+
+    pub fn mark_step_sent(&mut self, m: &StepMove, at: &str) {
+        if let Some(st) = self.steps.get_mut(&m.key) {
+            st.buy = m.buy.or(st.buy);
+            st.sell = m.sell.or(st.sell);
+            st.last_notified = Some(at.to_string());
+        }
+    }
+
     pub fn mark_sent(&mut self, firing: &Firing, at: &str) {
         if let Some(st) = self.rules.get_mut(&firing.state_key) {
             st.triggered = true;
@@ -155,6 +226,12 @@ impl State {
             })
             .collect();
         self.rules.retain(|k, _| live.contains(k));
+        let stepped: Vec<String> = items
+            .iter()
+            .filter(|i| i.step.is_some_and(|s| s.is_finite() && s > 0.0))
+            .map(|i| i.key())
+            .collect();
+        self.steps.retain(|k, _| stepped.contains(k));
     }
 }
 
@@ -170,6 +247,7 @@ mod tests {
             alerts,
             rearm_margin: margin,
             actions: true,
+            step: None,
         }
     }
 
@@ -289,5 +367,31 @@ mod tests {
         );
         s.prune(&[it2]);
         assert_eq!(s.rules.keys().collect::<Vec<_>>(), ["doji:14:buy_above"]);
+    }
+
+    #[test]
+    fn step_sets_baseline_then_fires_on_move_both_ways() {
+        let mut it = item(Alerts::default(), 0.0);
+        it.step = Some(50.0);
+        let mut st = State::default();
+        // Lần đầu: chỉ ghi mốc.
+        assert!(st.evaluate_step(&it, &quote(1587.0, 1657.0)).is_none());
+        assert!(st.evaluate_step(&it, &quote(1630.0, 1700.0)).is_none());
+        // Mua +50 so với mốc 1587.
+        let m = st.evaluate_step(&it, &quote(1637.0, 1706.0)).unwrap();
+        assert_eq!((m.from_buy, m.buy), (Some(1587.0), Some(1637.0)));
+        // Chưa gửi được: lần sau vẫn báo.
+        assert!(st.evaluate_step(&it, &quote(1640.0, 1710.0)).is_some());
+        st.mark_step_sent(&m, "t");
+        assert!(st.evaluate_step(&it, &quote(1600.0, 1670.0)).is_none());
+        // Bán −50 so với mốc mới 1706.
+        assert!(st.evaluate_step(&it, &quote(1590.0, 1656.0)).is_some());
+        // Đổi biên độ: ghi lại mốc, không báo.
+        it.step = Some(100.0);
+        assert!(st.evaluate_step(&it, &quote(1400.0, 1450.0)).is_none());
+        // Tắt biên độ: prune xoá trạng thái.
+        it.step = None;
+        st.prune(std::slice::from_ref(&it));
+        assert!(st.steps.is_empty());
     }
 }

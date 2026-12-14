@@ -11,7 +11,8 @@
         "sell_below": 1500.0
       },
       "rearm_margin": 10.0,
-      "actions": true
+      "actions": true,
+      "step": 50.0
     },
     {
       "source": "doji",
@@ -24,7 +25,8 @@
         "sell_below": null
       },
       "rearm_margin": 50.0,
-      "actions": false
+      "actions": false,
+      "step": null
     },
     {
       "source": "giabac",
@@ -37,7 +39,8 @@
         "sell_below": null
       },
       "rearm_margin": 10.0,
-      "actions": false
+      "actions": false,
+      "step": null
     },
     {
       "source": "giabac",
@@ -50,7 +53,8 @@
         "sell_below": null
       },
       "rearm_margin": 10.0,
-      "actions": false
+      "actions": false,
+      "step": null
     },
     {
       "source": "giabac",
@@ -63,7 +67,8 @@
         "sell_below": null
       },
       "rearm_margin": 0.5,
-      "actions": false
+      "actions": false,
+      "step": null
     }
   ]
 }

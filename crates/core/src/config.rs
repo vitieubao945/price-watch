@@ -23,6 +23,10 @@ pub struct WatchItem {
     /// thì mới báo lại lần sau (chống báo liên tục khi giá dao động quanh ngưỡng).
     #[serde(default)]
     pub rearm_margin: f64,
+    /// Biên độ: báo mỗi khi giá mua vào hoặc bán ra đổi ≥ chừng này so với lần báo trước
+    /// (lần đầu chỉ ghi mốc). `null` = tắt.
+    #[serde(default)]
+    pub step: Option<f64>,
     /// Theo dõi trên GitHub Actions (`check --actions-only`): lưu lịch sử, gửi cảnh báo.
     /// `false` = chỉ xem trên dashboard ở máy.
     #[serde(default)]

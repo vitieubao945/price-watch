@@ -37,6 +37,9 @@ GitHub Actions (mỗi 10 phút)                    Máy của bạn
 - Chạm ngưỡng thì báo **một lần**. Muốn báo lại, giá phải quay về cách ngưỡng ít nhất
   `rearm_margin` ("khoảng báo lại"), rồi chạm lần nữa.
 - Đổi giá trị ngưỡng thì quy tắc đó được reset.
+- **Biên độ** (`"step"` trong `config/watchlist.json`, vd. `50`): báo mỗi khi giá mua vào hoặc
+  bán ra đổi ≥ biên độ so với lần báo trước (tăng hay giảm đều báo). Lần đầu chỉ ghi mốc;
+  đổi biên độ thì ghi lại mốc. Hiện DOJI 14 đặt biên độ 50.
 - Gửi Telegram lỗi thì lần chạy sau thử lại, và job trên GitHub chuyển đỏ (GitHub gửi email báo).
 - Một nguồn lỗi 3 lần liên tiếp (khoảng 30 phút) thì có tin báo lỗi, khi nguồn chạy lại có tin báo phục hồi.
 

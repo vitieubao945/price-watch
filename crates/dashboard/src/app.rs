@@ -465,7 +465,14 @@ fn WatchRow(item: WatchItem) -> impl IntoView {
     let p = Memo::new(move |_| prices(quote.get().as_ref(), &history.get()));
     let badges = {
         let alerts = item.alerts.clone();
-        move || threshold_badges(&alerts, quote.get().as_ref())
+        let step = item.step;
+        move || {
+            let mut b = threshold_badges(&alerts, quote.get().as_ref());
+            if let Some(s) = step.filter(|s| *s > 0.0) {
+                b.push((format!("Biên độ ±{}", format::price(s)), false));
+            }
+            b
+        }
     };
     let updated = move || quote.get().and_then(|q| q.updated_at);
 
@@ -848,6 +855,7 @@ fn AddForm() -> impl IntoView {
                         alerts: Alerts::default(),
                         rearm_margin: 0.0,
                         actions: false,
+                        step: None,
                     });
                 }
             },
