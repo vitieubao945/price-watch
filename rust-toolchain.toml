@@ -1,0 +1,7 @@
+# Rust/UI (component Leptos) cần nightly. Ghim ngày để build ổn định; muốn nâng
+# thì đổi ngày rồi chạy lại `cargo test` và `trunk build`.
+[toolchain]
+channel = "nightly-2026-12-13"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

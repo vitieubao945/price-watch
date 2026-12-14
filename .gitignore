@@ -1,0 +1,11 @@
+/target
+/dist
+/_site
+/bin
+# Sinh ra mỗi lần chạy, chỉ đưa lên GitHub Pages, không commit:
+/data/latest.json
+.DS_Store
+# Key, token, URL: chỉ nằm trên máy (mẫu: .env.example)
+.env
+.env.*
+!.env.example

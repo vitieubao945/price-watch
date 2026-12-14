@@ -1,0 +1,23 @@
+[build]
+target = "index.html"
+dist = "../../dist"
+# Đường dẫn tương đối để chạy được dưới https://<user>.github.io/<repo>/
+public_url = "./"
+
+[watch]
+# Theo dõi cả dữ liệu: chạy `pricewatch check` xong thì `trunk serve` tự build lại.
+watch = [".", "../core", "../../data", "../../config"]
+ignore = ["style/output.css", "node_modules"]
+
+# Tailwind v4 (cài bằng npm qua `ui init`) build CSS trước khi Trunk đóng gói.
+[[hooks]]
+stage = "pre_build"
+command = "npx"
+command_arguments = ["@tailwindcss/cli", "-i", "style/tailwind.css", "-o", "style/output.css", "--minify"]
+
+# Chép dữ liệu hiện có trong repo vào bản build (để `trunk serve` có dữ liệu xem thử).
+# Trên GitHub Actions, workflow ghi đè bằng dữ liệu mới nhất sau khi build.
+[[hooks]]
+stage = "post_build"
+command = "sh"
+command_arguments = ["-c", "cp -R ../../data ../../config \"$TRUNK_STAGING_DIR\"/"]

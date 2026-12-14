@@ -1,0 +1,117 @@
+# Price Watch
+
+Theo dõi giá vàng/bạc từ nhiều trang (hiện có: DOJI, giabac.vn/Phú Quý), hiển thị trên dashboard, gửi WhatsApp khi giá chạm ngưỡng.
+Toàn bộ viết bằng Rust: watcher là CLI, dashboard dùng Leptos + [Rust/UI](https://www.rust-ui.com).
+Chạy miễn phí trên GitHub Actions và GitHub Pages (repo public).
+
+```
+GitHub Actions (mỗi 10 phút)                         GitHub Pages
+┌───────────────────────────────┐                ┌──────────────────────────┐
+│ pricewatch check              │  data/*.json   │ Dashboard (Leptos, WASM) │
+│  ├ lấy giá các nguồn (DOJI…)  │ ─────────────► │  xem giá, lịch sử        │
+│  ├ ghi lịch sử, trạng thái    │                │  sửa ngưỡng ─┐           │
+│  └ chạm ngưỡng → WhatsApp     │                └──────────────┼───────────┘
+└──────────────▲────────────────┘                               │ GitHub API
+               └─ push config/watchlist.json ◄──────────────────┘ (commit)
+```
+
+## Cấu trúc
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `crates/core` | Kiểu dữ liệu dùng chung (Quote, Watchlist, định dạng file JSON, định dạng số) |
+| `crates/watcher` | CLI `pricewatch`: nguồn giá (`src/sources/`), cảnh báo, gửi WhatsApp |
+| `crates/dashboard` | Dashboard Leptos CSR; component Rust/UI trong `src/components/ui/`, cấu hình trong `src/settings.rs` |
+| `config/watchlist.json` | Mã đang theo dõi và ngưỡng cảnh báo (dashboard sửa file này) |
+| `data/history/*.json` | Lịch sử giá của các mã đang theo dõi (chỉ ghi khi giá đổi) |
+| `data/state.json` | Trạng thái cảnh báo (đã báo chưa) và tình trạng nguồn |
+| `data/latest.json` | Giá mới nhất mọi mã; sinh mỗi lần chạy, không commit, chỉ đưa lên Pages |
+
+## Cảnh báo hoạt động thế nào
+
+- Mỗi mã có 4 ngưỡng tuỳ chọn: mua vào ≥, mua vào ≤, bán ra ≥, bán ra ≤ (để trống = tắt).
+- Chạm ngưỡng thì báo **một lần**. Muốn báo lại, giá phải quay về cách ngưỡng ít nhất
+  `rearm_margin` ("khoảng báo lại"), rồi chạm lần nữa.
+- Đổi giá trị ngưỡng thì quy tắc đó được reset.
+- Gửi WhatsApp lỗi thì lần chạy sau thử lại, và job trên GitHub chuyển đỏ (GitHub gửi email báo).
+- Một nguồn lỗi 3 lần liên tiếp (khoảng 30 phút) thì có tin báo lỗi, khi nguồn chạy lại có tin báo phục hồi.
+
+## Cấu hình: `.env`
+
+Mọi key, token và URL nằm trong `.env` ở gốc repo (đã gitignore). Bắt đầu bằng
+`cp .env.example .env` rồi điền giá trị; ý nghĩa từng biến ghi trong `.env.example`.
+
+| Biến | Dùng bởi | Trên GitHub Actions đặt ở |
+|---|---|---|
+| `DOJI_PAGE_URL`, `DOJI_API_URL`, `GIABAC_PAGE_URL`, `GIABAC_TABLE_URL`, `GIABAC_WORLD_URL`, `CALLMEBOT_API_URL` | watcher | Variables |
+| `DOJI_AES_KEY`, `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY` | watcher | Secrets |
+| `DASHBOARD_URL` | watcher (link trong tin) | tự lấy từ GitHub Pages |
+| `PRICEWATCH_GITHUB_REPO` | dashboard (lúc build) | tự lấy tên repo |
+| `PRICEWATCH_GITHUB_TOKEN` | dashboard (lúc build) | **không đặt** (xem dưới) |
+
+`PRICEWATCH_GITHUB_TOKEN` được nhúng vào file `.wasm`, nên chỉ dùng cho bản chạy trên máy.
+Bản trên GitHub Pages là public nên ở chế độ chỉ xem. Muốn sửa ngưỡng từ Pages, mở một lần
+`https://<owner>.github.io/<repo>/#token=<token>`: token lưu trong trình duyệt đó và bị xoá
+khỏi thanh địa chỉ (mở `#token=` để xoá).
+
+## Cài đặt GitHub (một lần)
+
+1. **WhatsApp qua CallMeBot (miễn phí).** Làm theo
+   <https://www.callmebot.com/blog/free-api-whatsapp-messages/>: lưu số của bot (ghi trên trang đó)
+   vào danh bạ, nhắn WhatsApp câu `I allow callmebot to send me messages`, bot trả lời kèm `apikey`.
+2. **Variables và Secrets của repo** (Settings → Secrets and variables → Actions), theo bảng ở trên.
+   `CALLMEBOT_PHONE` dạng `+84901234567`.
+3. **GitHub Pages:** Settings → Pages → Source = **GitHub Actions**.
+4. **Token để sửa ngưỡng:** GitHub → Settings → Developer settings → Fine-grained tokens →
+   Generate. Repository access: **chỉ repo này**; Permissions: **Contents: Read and write**.
+   Ghi vào `PRICEWATCH_GITHUB_TOKEN` trong `.env` (bản chạy trên máy) hoặc dùng link `#token=`.
+5. Chạy thử: Actions → watch → Run workflow. Thử WhatsApp trên máy (đọc `.env`):
+   `cargo run -p pricewatch -- notify-test`
+
+## Phát triển trên máy
+
+Cần: rustup (toolchain nightly ghim trong `rust-toolchain.toml`, tự cài), Node/npm, Trunk.
+
+```sh
+# Watcher
+cargo test                                   # test core + watcher
+cargo run -p pricewatch -- list doji         # xem mọi mã của DOJI
+cargo run -p pricewatch -- check --dry-run   # chạy thử, không ghi file, không gửi tin
+cargo run -p pricewatch -- check             # chạy thật (ghi data/)
+
+# Dashboard
+cd crates/dashboard
+npm ci                                       # Tailwind v4 (lần đầu)
+trunk serve --open                           # http://127.0.0.1:8080, tự build lại khi sửa code hoặc data/
+trunk build --release                        # ra ../../dist
+ui add <component>                           # thêm component Rust/UI (cargo install ui-cli)
+```
+
+## Thêm một trang giá mới
+
+1. Tạo `crates/watcher/src/sources/<ten>.rs`, implement trait `Source`
+   (`id`, `name`, `url`, `fetch` → `Vec<Quote>`).
+2. Đăng ký trong `sources::all()` ở `crates/watcher/src/sources/mod.rs`.
+3. Chạy `cargo run -p pricewatch -- list <id>` để kiểm tra, rồi thêm mã trên dashboard.
+
+## Ghi chú về giabac.vn
+
+Bảng giá là HTML (`GIABAC_TABLE_URL`), giá thế giới là JSON (`GIABAC_WORLD_URL`). Trang không có mã
+sản phẩm nên mã đặt theo tên (bảng `CODES` trong `crates/watcher/src/sources/giabac.rs`): nếu
+Phú Quý đổi tên sản phẩm, watcher báo "không thấy mã" và cần cập nhật bảng đó. Giá được đổi sang
+nghìn VNĐ cho thống nhất với DOJI.
+
+## Ghi chú về DOJI
+
+API của bảng giá (`DOJI_API_URL`) trả dữ liệu mã hoá AES. Khoá (`DOJI_AES_KEY`) nằm công khai
+trong JS của trang. Nếu DOJI đổi khoá, watcher báo lỗi giải mã (và gửi WhatsApp sau 3 lần lỗi):
+xem hướng dẫn cập nhật trong `crates/watcher/src/sources/doji.rs`.
+Giá DOJI tính bằng **nghìn VNĐ** (bạc mã 14: giá cho 1 lượng); giá thế giới tính bằng USD/oz.
+
+## Chi phí
+
+| Thành phần | Chi phí |
+|---|---|
+| GitHub Actions, GitHub Pages (repo public) | 0đ |
+| CallMeBot WhatsApp | 0đ (chỉ dùng cá nhân, gửi tới chính số của bạn) |
+| (Tuỳ chọn) Meta WhatsApp Cloud API | khoảng 0,011 USD/tin ở Việt Nam, cần Meta Business và mẫu tin được duyệt |

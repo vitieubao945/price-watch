@@ -1,0 +1,9 @@
+[package]
+name = "pricewatch-core"
+description = "Kiểu dữ liệu dùng chung giữa watcher (CLI) và dashboard (Leptos)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true

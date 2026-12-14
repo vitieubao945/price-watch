@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "source": "doji",
+      "code": "14",
+      "label": null,
+      "alerts": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
+      "rearm_margin": 10.0
+    },
+    {
+      "source": "doji",
+      "code": "15",
+      "label": null,
+      "alerts": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
+      "rearm_margin": 50.0
+    },
+    {
+      "source": "giabac",
+      "code": "pq-mieng-1l",
+      "label": null,
+      "alerts": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
+      "rearm_margin": 10.0
+    },
+    {
+      "source": "giabac",
+      "code": "pq-thoi-5-10l",
+      "label": null,
+      "alerts": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
+      "rearm_margin": 10.0
+    },
+    {
+      "source": "giabac",
+      "code": "the-gioi",
+      "label": null,
+      "alerts": {
+        "buy_above": null,
+        "buy_below": null,
+        "sell_above": null,
+        "sell_below": null
+      },
+      "rearm_margin": 0.5
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[package]
+name = "pricewatch"
+description = "Lấy giá từ các nguồn, lưu lịch sử, cảnh báo WhatsApp khi chạm ngưỡng"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+pricewatch-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+aes = "0.8"
+anyhow = "1"
+base64 = "0.22"
+cbc = { version = "0.1", features = ["alloc"] }
+deunicode = "1.6"
+dotenvy = "0.15"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+hex = "0.4"
+scraper = "0.29"
+ureq = { version = "2", features = ["json"] }
+urlencoding = "2"

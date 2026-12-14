@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/watcher", "crates/dashboard"]
+default-members = ["crates/core", "crates/watcher"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+pricewatch-core = { path = "crates/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tw_merge = { version = "0.1.22", features = ["variant"] }
+icons = { version = "0.19.0", features = ["leptos"] }
+leptos_ui = "0.3.22"
+strum = "0.28.0"
+
+[profile.release]
+strip = true
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

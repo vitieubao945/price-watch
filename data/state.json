@@ -1,0 +1,15 @@
+{
+  "rules": {},
+  "sources": {
+    "doji": {
+      "consecutive_failures": 0,
+      "alerted": false,
+      "last_error": null
+    },
+    "giabac": {
+      "consecutive_failures": 0,
+      "alerted": false,
+      "last_error": null
+    }
+  }
+}
