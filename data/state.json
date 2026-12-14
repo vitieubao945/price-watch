@@ -3,12 +3,14 @@
     "doji:14:buy_above": {
       "threshold": 1750.0,
       "triggered": false,
-      "last_notified": null
+      "last_notified": null,
+      "last_price": null
     },
     "doji:14:sell_below": {
       "threshold": 1500.0,
       "triggered": false,
-      "last_notified": null
+      "last_notified": null,
+      "last_price": null
     }
   },
   "sources": {
@@ -16,14 +18,6 @@
       "consecutive_failures": 0,
       "alerted": false,
       "last_error": null
-    }
-  },
-  "steps": {
-    "doji:14": {
-      "step": 50.0,
-      "buy": 1586.0,
-      "sell": 1656.0,
-      "last_notified": null
     }
   }
 }
