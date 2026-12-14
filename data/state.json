@@ -7,9 +7,9 @@
       "last_error": null
     },
     "giabac": {
-      "consecutive_failures": 0,
+      "consecutive_failures": 1,
       "alerted": false,
-      "last_error": null
+      "last_error": "gọi bảng giá giabac.vn thất bại: https://giabac.vn/SilverInfo/PriceTable: status code 404"
     }
   }
 }
