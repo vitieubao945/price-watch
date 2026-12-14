@@ -5,10 +5,10 @@
       "code": "14",
       "label": null,
       "alerts": {
-        "buy_above": null,
+        "buy_above": 1750.0,
         "buy_below": null,
         "sell_above": null,
-        "sell_below": null
+        "sell_below": 1500.0
       },
       "rearm_margin": 10.0
     },
