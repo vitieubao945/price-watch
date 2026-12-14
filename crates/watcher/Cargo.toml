@@ -1,6 +1,6 @@
 [package]
 name = "pricewatch"
-description = "Lấy giá từ các nguồn, lưu lịch sử, cảnh báo WhatsApp khi chạm ngưỡng"
+description = "Lấy giá từ các nguồn, lưu lịch sử, cảnh báo Telegram khi chạm ngưỡng"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -19,4 +19,3 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 hex = "0.4"
 scraper = "0.29"
 ureq = { version = "2", features = ["json"] }
-urlencoding = "2"

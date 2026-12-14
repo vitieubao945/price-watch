@@ -1,13 +1,13 @@
 name: watch
 
-# Mỗi 10 phút: lấy giá, lưu lịch sử vào repo, gửi WhatsApp khi chạm ngưỡng.
+# Mỗi 10 phút: lấy giá, lưu lịch sử vào repo, gửi Telegram khi chạm ngưỡng.
 # Cũng chạy khi push lên main (vd. đổi config/watchlist.json).
 # GitHub có thể chạy lịch trễ vài phút khi hệ thống bận.
 #
 # Dashboard trên GitHub Pages là tuỳ chọn, mặc định TẮT. Muốn bật:
 #   1. Settings → Pages → Source = GitHub Actions
 #   2. Settings → Secrets and variables → Actions → Variables: ENABLE_PAGES = true
-#      (và DASHBOARD_URL = địa chỉ Pages nếu muốn gắn link vào tin WhatsApp)
+#      (và DASHBOARD_URL = địa chỉ Pages nếu muốn gắn link vào tin Telegram)
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -54,9 +54,9 @@ jobs:
           GIABAC_PAGE_URL: ${{ vars.GIABAC_PAGE_URL }}
           GIABAC_TABLE_URL: ${{ vars.GIABAC_TABLE_URL }}
           GIABAC_WORLD_URL: ${{ vars.GIABAC_WORLD_URL }}
-          CALLMEBOT_API_URL: ${{ vars.CALLMEBOT_API_URL }}
-          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
-          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          TELEGRAM_API_URL: ${{ vars.TELEGRAM_API_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
         run: ./bin/pricewatch check || echo "failed=1" >> "$GITHUB_OUTPUT"
 
@@ -85,11 +85,11 @@ jobs:
           path: data/latest.json
           retention-days: 1
 
-      # Gửi WhatsApp lỗi thì cho job đỏ để GitHub gửi email báo (dữ liệu vẫn đã lưu ở trên).
+      # Gửi Telegram lỗi thì cho job đỏ để GitHub gửi email báo (dữ liệu vẫn đã lưu ở trên).
       - name: Báo lỗi gửi thông báo
         if: steps.check.outputs.failed == '1'
         run: |
-          echo "::error::Có thông báo WhatsApp gửi không thành công, xem log bước 'Kiểm tra giá'."
+          echo "::error::Có thông báo Telegram gửi không thành công, xem log bước 'Kiểm tra giá'."
           exit 1
 
   pages:

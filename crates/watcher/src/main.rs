@@ -20,13 +20,13 @@ use notify::Notifier;
 const FAIL_ALERT_AFTER: u32 = 3;
 
 const HELP: &str = "\
-pricewatch: theo dõi giá, cảnh báo WhatsApp khi chạm ngưỡng
+pricewatch: theo dõi giá, cảnh báo Telegram khi chạm ngưỡng
 
 Cách dùng:
   pricewatch check [--dry-run] [--root DIR]
       Lấy giá mọi nguồn, ghi data/latest.json, lịch sử các mã trong
       config/watchlist.json, gửi cảnh báo khi chạm ngưỡng.
-      --dry-run: không ghi file, không gửi WhatsApp (chỉ in ra).
+      --dry-run: không ghi file, không gửi Telegram (chỉ in ra).
   pricewatch snapshot [--root DIR]
       Chỉ lấy giá mới nhất vào data/latest.json cho dashboard trên máy.
       Không ghi lịch sử/trạng thái (GitHub Actions lo phần đó), không gửi tin,
@@ -34,7 +34,9 @@ Cách dùng:
   pricewatch list [SOURCE]
       In bảng giá hiện tại của một nguồn (vd. doji) để tìm mã cần theo dõi.
   pricewatch notify-test [TIN NHẮN]
-      Gửi thử một tin WhatsApp.
+      Gửi thử một tin Telegram.
+  pricewatch telegram-chat-id
+      In chat id của những ai vừa nhắn cho bot (để điền TELEGRAM_CHAT_ID).
 
 Cấu hình đọc từ .env (xem .env.example) hoặc biến môi trường.";
 
@@ -67,17 +69,18 @@ fn run() -> Result<()> {
     match args.first().map(String::as_str) {
         Some("check") => check(&root, dry_run),
         Some("snapshot") => snapshot(&root),
+        Some("telegram-chat-id") => notify::print_chat_ids(&sources::http_agent()),
         Some("list") => list(args.get(1).map(String::as_str)),
         Some("notify-test") => {
             let text = match args[1..].join(" ") {
                 t if t.trim().is_empty() => {
-                    "✅ Price Watch: tin nhắn thử, WhatsApp đã hoạt động.".to_string()
+                    "✅ Price Watch: tin nhắn thử, Telegram đã hoạt động.".to_string()
                 }
                 t => t,
             };
             let notifier = Notifier::from_env();
             if !notifier.send(&sources::http_agent(), &text)? {
-                bail!("chưa gửi WhatsApp: {}", notifier.describe());
+                bail!("chưa gửi Telegram: {}", notifier.describe());
             }
             println!("Đã gửi qua {}", notifier.describe());
             Ok(())

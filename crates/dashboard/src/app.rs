@@ -664,7 +664,7 @@ fn ThresholdForm(item: WatchItem) -> impl IntoView {
             </div>
             <Field label="Khoảng báo lại" value=margin placeholder="0" />
             <p class="text-xs text-muted-foreground">
-                "Mỗi ngưỡng chỉ báo WhatsApp một lần khi giá chạm. Giá phải quay lại cách ngưỡng ít nhất \"khoảng báo lại\" thì lần chạm sau mới báo tiếp."
+                "Mỗi ngưỡng chỉ báo Telegram một lần khi giá chạm. Giá phải quay lại cách ngưỡng ít nhất \"khoảng báo lại\" thì lần chạm sau mới báo tiếp."
             </p>
             <FormError error=error />
             <DialogFooter>
